@@ -1,0 +1,47 @@
+import numpy as np
+import pandas as pd
+
+from neural_fca import NeuralFCAClassifier, QuantileBinarizer, mine_concepts
+
+
+def sample_context() -> tuple[pd.DataFrame, pd.Series]:
+    rng = np.random.default_rng(42)
+    frame = pd.DataFrame(
+        {
+            "income": rng.normal(50, 12, 240),
+            "recency": rng.uniform(0, 100, 240),
+            "web_visits": rng.poisson(4, 240),
+        }
+    )
+    target = ((frame["income"] > 52) & (frame["recency"] < 55)).astype(int)
+    return frame, target
+
+
+def test_binarizer_uses_training_thresholds():
+    frame, _ = sample_context()
+    binarizer = QuantileBinarizer().fit(frame.iloc[:180])
+    train = binarizer.transform(frame.iloc[:180])
+    test = binarizer.transform(frame.iloc[180:])
+    assert list(train.columns) == list(test.columns)
+    assert all(dtype.kind == "b" for dtype in train.dtypes)
+
+
+def test_concept_mining_returns_interpretable_intents():
+    frame, target = sample_context()
+    context = QuantileBinarizer().fit_transform(frame)
+    concepts = mine_concepts(context, target, max_concepts=10, min_support=10)
+    assert 0 < len(concepts) <= 10
+    assert all(concept.intent for concept in concepts)
+    assert all(concept.support >= 10 for concept in concepts)
+
+
+def test_classifier_fits_and_explains():
+    frame, target = sample_context()
+    context = QuantileBinarizer().fit_transform(frame)
+    classifier = NeuralFCAClassifier(max_concepts=20, min_support=10, epochs=1_000)
+    classifier.fit(context, target)
+    predictions = classifier.predict(context)
+    assert (predictions == target.to_numpy()).mean() > 0.8
+    explanation = classifier.explain(context.iloc[0])
+    assert explanation
+    assert {"intent", "contribution", "support", "positive_rate"} <= explanation[0].keys()
