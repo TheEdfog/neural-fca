@@ -19,6 +19,12 @@ class NeuralFCAClassifier:
         epochs: int = 800,
         l2: float = 0.01,
     ) -> None:
+        if learning_rate <= 0:
+            raise ValueError("learning_rate must be positive")
+        if epochs <= 0:
+            raise ValueError("epochs must be positive")
+        if l2 < 0:
+            raise ValueError("l2 must not be negative")
         self.max_concepts = max_concepts
         self.min_support = min_support
         self.max_order = max_order
@@ -28,7 +34,7 @@ class NeuralFCAClassifier:
         self.concepts_: list[FormalConcept] = []
         self.weights_: np.ndarray | None = None
 
-    def fit(self, context: pd.DataFrame, target: pd.Series | np.ndarray) -> "NeuralFCAClassifier":
+    def fit(self, context: pd.DataFrame, target: pd.Series | np.ndarray) -> NeuralFCAClassifier:
         labels = np.asarray(target, dtype=float)
         self.concepts_ = mine_concepts(
             context,
@@ -37,6 +43,8 @@ class NeuralFCAClassifier:
             min_support=self.min_support,
             max_order=self.max_order,
         )
+        if not self.concepts_:
+            raise ValueError("no concepts meet the support threshold")
         hidden = concept_activations(context, self.concepts_)
         design = np.column_stack([np.ones(len(hidden)), hidden])
         weights = np.zeros(design.shape[1], dtype=float)

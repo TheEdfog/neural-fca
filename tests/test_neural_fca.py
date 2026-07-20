@@ -26,6 +26,12 @@ def test_binarizer_uses_training_thresholds():
     assert all(dtype.kind == "b" for dtype in train.dtypes)
 
 
+def test_binarizer_does_not_repeat_thresholds_for_constant_columns():
+    frame = pd.DataFrame({"constant": [1.0] * 10})
+    context = QuantileBinarizer().fit_transform(frame)
+    assert context.shape == (10, 1)
+
+
 def test_concept_mining_returns_interpretable_intents():
     frame, target = sample_context()
     context = QuantileBinarizer().fit_transform(frame)
@@ -45,3 +51,8 @@ def test_classifier_fits_and_explains():
     explanation = classifier.explain(context.iloc[0])
     assert explanation
     assert {"intent", "contribution", "support", "positive_rate"} <= explanation[0].keys()
+
+
+def test_classifier_rejects_invalid_training_settings():
+    with np.testing.assert_raises(ValueError):
+        NeuralFCAClassifier(epochs=0)

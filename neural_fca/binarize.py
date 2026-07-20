@@ -13,14 +13,14 @@ class QuantileBinarizer:
         self.quantiles = tuple(sorted(set(quantiles)))
         self.thresholds_: dict[str, tuple[float, ...]] = {}
 
-    def fit(self, frame: pd.DataFrame) -> "QuantileBinarizer":
+    def fit(self, frame: pd.DataFrame) -> QuantileBinarizer:
         numeric = frame.select_dtypes(include="number")
         if numeric.empty:
             raise ValueError("at least one numeric column is required")
-        self.thresholds_ = {
-            column: tuple(float(value) for value in numeric[column].quantile(self.quantiles))
-            for column in numeric
-        }
+        self.thresholds_ = {}
+        for column in numeric:
+            values = numeric[column].quantile(self.quantiles)
+            self.thresholds_[column] = tuple(dict.fromkeys(float(value) for value in values))
         return self
 
     def transform(self, frame: pd.DataFrame) -> pd.DataFrame:

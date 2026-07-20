@@ -26,14 +26,11 @@ def run_demo() -> dict[str, object]:
     classifier = NeuralFCAClassifier(max_concepts=30, min_support=12, epochs=1_000)
     classifier.fit(train_context, y_train)
     predictions = classifier.predict(test_context)
-    example_explanation = next(
-        (
-            explanation
-            for _, row in test_context.iterrows()
-            if (explanation := classifier.explain(row, top_k=3))
-        ),
-        [],
-    )
+    example_explanation = []
+    for _, row in test_context.iterrows():
+        example_explanation = classifier.explain(row, top_k=3)
+        if example_explanation:
+            break
     return {
         "accuracy": round(float(accuracy_score(y_test, predictions)), 4),
         "f1": round(float(f1_score(y_test, predictions)), 4),
