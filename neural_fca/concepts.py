@@ -21,11 +21,12 @@ def _validate_context(context: pd.DataFrame, target: pd.Series | np.ndarray) -> 
     values = context.to_numpy()
     if not np.isin(values, [False, True, 0, 1]).all():
         raise ValueError("context must contain binary values")
-    labels = np.asarray(target, dtype=int)
+    raw_labels = np.asarray(target)
+    if not np.isin(raw_labels, [0, 1, False, True]).all():
+        raise ValueError("target must be binary")
+    labels = raw_labels.astype(int)
     if len(labels) != len(context):
         raise ValueError("context and target must have the same length")
-    if set(np.unique(labels)) - {0, 1}:
-        raise ValueError("target must be binary")
     return labels
 
 
@@ -48,20 +49,28 @@ def mine_concepts(
 
     base_rate = float(labels.mean())
     columns = list(context.columns)
-    candidates: list[FormalConcept] = []
+    candidates: dict[tuple[str, ...], FormalConcept] = {}
     for order in range(1, max_order + 1):
-        for intent in combinations(columns, order):
-            extent = context.loc[:, list(intent)].all(axis=1).to_numpy()
+        for generator in combinations(columns, order):
+            extent = context.loc[:, list(generator)].all(axis=1).to_numpy()
             support = int(extent.sum())
             if support < min_support or support == len(context):
                 continue
+            intent = tuple(column for column in columns if context.loc[extent, column].all())
             positive_rate = float(labels[extent].mean())
             separation = abs(positive_rate - base_rate)
             score = separation * float(np.sqrt(support / len(context)))
-            candidates.append(FormalConcept(intent, support, positive_rate, score))
+            concept = FormalConcept(intent, support, positive_rate, score)
+            existing = candidates.get(intent)
+            if existing is None or concept.score > existing.score:
+                candidates[intent] = concept
 
-    candidates.sort(key=lambda item: (item.score, item.support, -len(item.intent)), reverse=True)
-    return candidates[:max_concepts]
+    ranked = sorted(
+        candidates.values(),
+        key=lambda item: (item.score, item.support, -len(item.intent)),
+        reverse=True,
+    )
+    return ranked[:max_concepts]
 
 
 def concept_activations(context: pd.DataFrame, concepts: list[FormalConcept]) -> np.ndarray:

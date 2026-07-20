@@ -1,5 +1,6 @@
 import numpy as np
 import pandas as pd
+import pytest
 
 from neural_fca import NeuralFCAClassifier, QuantileBinarizer, mine_concepts
 
@@ -39,6 +40,10 @@ def test_concept_mining_returns_interpretable_intents():
     assert 0 < len(concepts) <= 10
     assert all(concept.intent for concept in concepts)
     assert all(concept.support >= 10 for concept in concepts)
+    for concept in concepts:
+        extent = context.loc[:, list(concept.intent)].all(axis=1)
+        closure = tuple(column for column in context.columns if context.loc[extent, column].all())
+        assert concept.intent == closure
 
 
 def test_classifier_fits_and_explains():
@@ -56,3 +61,9 @@ def test_classifier_fits_and_explains():
 def test_classifier_rejects_invalid_training_settings():
     with np.testing.assert_raises(ValueError):
         NeuralFCAClassifier(epochs=0)
+
+
+def test_fractional_target_is_not_silently_coerced() -> None:
+    context = pd.DataFrame({"a": [True, False], "b": [False, True]})
+    with pytest.raises(ValueError, match="binary"):
+        mine_concepts(context, np.array([0.5, 1.0]), min_support=1)

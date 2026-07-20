@@ -8,6 +8,7 @@ version = "1.0.0"
 description = "Interpretable classification with formal concepts as hidden neurons"
 requires-python = ">=3.11"
 authors = [{ name = "Alim Narmamatov" }]
+license = { file = "LICENSE" }
 dependencies = [
   "numpy>=2.0,<3.0",
   "pandas>=2.2,<3.0",

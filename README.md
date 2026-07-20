@@ -6,7 +6,7 @@ This project began as coursework for Ordered Sets in Data Analysis. The first ve
 
 ## How it works
 
-Numeric columns are converted to boolean threshold attributes using quantiles fitted on the training set. The concept miner evaluates single attributes and short conjunctions, then keeps concepts that separate the target classes while retaining enough support.
+Numeric columns are converted to boolean threshold attributes using quantiles fitted on the training set. The miner uses short conjunctions as generators, closes each generator against the binary context and removes duplicate intents. It then ranks the resulting formal concepts by support and class separation.
 
 Each selected concept becomes a fixed hidden neuron. It activates when all attributes in its intent are present. A logistic output layer is trained with gradient descent. The model can then report which active concepts contributed most to an individual prediction.
 
@@ -20,7 +20,7 @@ python -m neural_fca demo
 
 The example uses the breast cancer dataset bundled with scikit-learn. It prints accuracy, F1, the number of selected concepts and one explanation. The built-in dataset keeps the example reproducible; the original marketing experiment is described in the notebook.
 
-The verified demo result is accuracy `0.937` and F1 `0.951` with 30 selected concepts. The exact values are deterministic for the included split and settings.
+The verified demo result is accuracy `0.9301` and F1 `0.9462` with 30 selected concepts. The exact values are deterministic for the included split and settings.
 
 ## Use the classifier
 
@@ -58,4 +58,4 @@ tests/         behaviour and explanation checks
 
 ## Limits
 
-The miner deliberately considers only short conjunctions. Exhaustive concept lattice construction grows quickly with the number of attributes and belongs in specialised FCA libraries. This implementation is intended for study, small tabular datasets and explanation experiments, not as a drop-in replacement for those libraries.
+The miner starts from generators of at most three attributes and therefore does not enumerate the complete concept lattice. A closed intent may contain more attributes than its generator. This implementation is intended for study, small tabular datasets and explanation experiments, not as a drop-in replacement for specialised FCA libraries.
