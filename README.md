@@ -17,8 +17,7 @@ flowchart TD
     binarizer --> miner["Поиск формальных<br/>понятий"]
     miner --> concepts["Фиксированный<br/>concept-слой"]
     concepts --> output["Логистический<br/>выходной слой"]
-    output --> prediction["Класс"]
-    output --> explanation["Объяснение<br/>через активные понятия"]
+    output --> result["Класс и объяснение<br/>через активные понятия"]
 ```
 
 ## Запуск примера
