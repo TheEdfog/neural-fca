@@ -33,12 +33,18 @@ binarizer = QuantileBinarizer()
 train_context = binarizer.fit_transform(x_train)
 test_context = binarizer.transform(x_test)
 
-model = NeuralFCAClassifier(max_concepts=24, min_support=8)
+model = NeuralFCAClassifier(
+    max_concepts=24,
+    min_support=8,
+    decision_threshold=0.65,
+)
 model.fit(train_context, y_train)
 
 predictions = model.predict(test_context)
 explanation = model.explain(test_context.iloc[0])
 ```
+
+Порог классификации настраивается через `decision_threshold`. Это позволяет учитывать разную стоимость ложноположительных и ложноотрицательных прогнозов без повторного обучения модели.
 
 ## Проверки
 

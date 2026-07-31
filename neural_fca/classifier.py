@@ -18,6 +18,7 @@ class NeuralFCAClassifier:
         learning_rate: float = 0.2,
         epochs: int = 800,
         l2: float = 0.01,
+        decision_threshold: float = 0.5,
     ) -> None:
         if learning_rate <= 0:
             raise ValueError("learning_rate must be positive")
@@ -25,12 +26,15 @@ class NeuralFCAClassifier:
             raise ValueError("epochs must be positive")
         if l2 < 0:
             raise ValueError("l2 must not be negative")
+        if not 0 < decision_threshold < 1:
+            raise ValueError("decision_threshold must be between zero and one")
         self.max_concepts = max_concepts
         self.min_support = min_support
         self.max_order = max_order
         self.learning_rate = learning_rate
         self.epochs = epochs
         self.l2 = l2
+        self.decision_threshold = decision_threshold
         self.concepts_: list[FormalConcept] = []
         self.weights_: np.ndarray | None = None
 
@@ -66,7 +70,7 @@ class NeuralFCAClassifier:
         return np.column_stack([1 - positive, positive])
 
     def predict(self, context: pd.DataFrame) -> np.ndarray:
-        return (self.predict_proba(context)[:, 1] >= 0.5).astype(int)
+        return (self.predict_proba(context)[:, 1] >= self.decision_threshold).astype(int)
 
     def explain(self, row: pd.Series, *, top_k: int = 5) -> list[dict[str, object]]:
         self._check_fitted()

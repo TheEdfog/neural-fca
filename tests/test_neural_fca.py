@@ -63,6 +63,22 @@ def test_classifier_rejects_invalid_training_settings():
         NeuralFCAClassifier(epochs=0)
 
 
+@pytest.mark.parametrize("threshold", [0.0, 1.0, -0.1, 1.1])
+def test_classifier_rejects_invalid_decision_threshold(threshold: float) -> None:
+    with pytest.raises(ValueError, match="decision_threshold"):
+        NeuralFCAClassifier(decision_threshold=threshold)
+
+
+def test_classifier_uses_configured_decision_threshold(monkeypatch) -> None:
+    classifier = NeuralFCAClassifier(decision_threshold=0.7)
+    probabilities = np.array([[0.4, 0.6], [0.2, 0.8]])
+    monkeypatch.setattr(classifier, "predict_proba", lambda context: probabilities)
+
+    predictions = classifier.predict(pd.DataFrame(index=range(2)))
+
+    np.testing.assert_array_equal(predictions, np.array([0, 1]))
+
+
 def test_fractional_target_is_not_silently_coerced() -> None:
     context = pd.DataFrame({"a": [True, False], "b": [False, True]})
     with pytest.raises(ValueError, match="binary"):
